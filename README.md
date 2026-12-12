@@ -66,7 +66,7 @@ It is a Chromium 158 fork rather than an Electron app because Google blocks sign
 - Running locally: dev servers listening on this Mac show up in the sidebar, named after their project folder. The section collapses, × hides a port, and Settings › Tabs turns it off
 - Environments: group a project's origins (local, staging, production) in Settings; ⌥⌘E moves the page to the next one with the same path, and the address bar shows a LOCAL, STAGING or PROD badge
 - Chromium's DevTools (⌥⌘I), View source (⌥⌘U), zoom and Find in page
-- Coding agents (MCP): Settings, Coding agents turns on a local MCP server (127.0.0.1, token required) so Claude Code, Cursor and others can list tabs, read pages and console logs, take screenshots, click, type and run JavaScript. It needs the native host (see Install)
+- Coding agents (MCP): Settings, Coding agents turns on a local MCP server (127.0.0.1, token required) so Claude Code, Cursor and others can list tabs, read pages and console logs, take screenshots, click, type, run JavaScript, and list or install extensions from the Chrome Web Store (an extension that asks for broad permissions still waits for you to confirm it). It needs the native host (see Install)
 
 **Privacy and the rest of the browser**
 
@@ -77,7 +77,7 @@ It is a Chromium 158 fork rather than an Electron app because Google blocks sign
 - Flecha keeps its encryption key in its own Keychain item, "Flecha Safe Storage", rather than Chromium's shared one, so a Mac with Chromium or another fork isn't asked to let Flecha into that app's key. Profiles from 0.1.3 or earlier carry the old key over once: macOS asks one time after the update (Always Allow), and you stay signed in
 - Incognito windows get the same Flecha frame, with one in-memory Space that is forgotten when the last incognito window closes
 - Import bookmarks, history and cookies (so you stay signed in) from other browsers, and Arc's sidebar (needs the native host): Spaces keep their colour and icon, and Spaces from other Arc profiles get their own logins. Chromium browsers' cookies are decrypted with the key in your keychain, so macOS asks first
-- Chrome extensions: install from the Chrome Web Store; their buttons appear under the address bar
+- Chrome extensions: install from the Chrome Web Store, without its "Switch to Chrome" banner; their buttons appear under the address bar
 - Extensions that talk to a desktop app (1Password and other password managers): Flecha also finds the native messaging hosts those apps register with Chrome, Chromium, Arc, Brave, Edge or Vivaldi, so they need no setup of their own. That includes the hosts installed for the whole Mac, such as the one macOS puts in Chrome's system folder for Apple Passwords: the iCloud Passwords extension from the Chrome Web Store fills in your Apple passwords. An app that checks which browser is calling has to be told to trust Flecha; in 1Password that is Settings, Browser, Add browser
 - Light, dark or system theme; Flecha's shortcuts can be re-recorded in Settings (except a few Chromium keeps, like ⌘T and ⌘W) (⌘/ lists them)
 - Settings (⌘,): importing from other browsers, search engine (Google, DuckDuckGo, Bing, Brave, Kagi, Ecosia), ad blocking, default browser, Peek behaviour, shortcuts, environments
