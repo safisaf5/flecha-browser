@@ -28,3 +28,12 @@ html {
 #claudeKeyForm [hidden] {
   display: none;
 }
+
+/* Model names are long; the list shows them whole once open. */
+#aiModel {
+  max-width: 230px;
+}
+
+#claudeKey {
+  margin-left: auto;
+}
