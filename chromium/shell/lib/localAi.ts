@@ -1,9 +1,9 @@
 /**
- * What Flecha asks a model on this computer, through Ollama: which model, with what words, and how
+ * What Flecha asks a model, on this computer (Ollama) or Claude: which one, with what words, and how
  * its answer is read as it comes. Nothing here touches the browser, so the tests can run it.
  */
 
-/** Ollama's own address. Only this computer is ever asked. */
+/** Ollama's own address, on this computer. */
 export const OLLAMA = 'http://127.0.0.1:11434';
 
 export type AiTask = 'summarize' | 'explain' | 'todos' | 'translate' | 'ask';
@@ -127,3 +127,37 @@ export async function* readAnswer(chunks: AsyncIterable<Uint8Array>): AsyncGener
 
 /** Models still slip in some Markdown; the window shows plain text. */
 export const plain = (text: string) => text.replace(/\*\*(.+?)\*\*/g, '$1').replace(/^#{1,6} /gm, '').replace(/^[*•] /gm, '- ');
+
+// ---- Claude, beside the models on this computer ---------------------------------------------
+
+export interface ClaudeModel {
+  id: string;
+  name: string;
+  /** For the picker. */
+  about: string;
+}
+
+/** Cheapest first: that one is what adding a key switches to. */
+export const CLAUDE_MODELS: ClaudeModel[] = [
+  { id: 'claude-haiku-5-5', name: 'Claude Haiku 5.5', about: 'fastest and cheapest' },
+  { id: 'claude-sonnet-5-6', name: 'Claude Sonnet 5.6', about: 'better writing' },
+  { id: 'claude-opus-5-6', name: 'Claude Opus 5.6', about: 'the most thorough' },
+];
+
+export const isClaude = (model: string | undefined): model is string => CLAUDE_MODELS.some((m) => m.id === model);
+
+/** Claude reads far more at once than a model on a laptop; beyond this, a page costs more than it's likely worth. */
+export const maxText = (model: string | undefined) => (isClaude(model) ? 60_000 : MAX_TEXT);
+
+/** Where the text goes, said wherever a model can be chosen. */
+export const whereItRuns = (model: string | undefined) =>
+  isClaude(model) ? 'The text is sent to Anthropic, and billed to your API key.' : 'Runs on this computer. The page isn’t sent anywhere.';
+
+/** Cuts the page in a conversation to what a model can take: one started with Claude may go on with a smaller one. */
+export function fitPage(messages: AiMessage[], max: number): AiMessage[] {
+  return messages.map((m) => {
+    const parts = m.role === 'user' ? /^(<page>\n)([\s\S]*)(\n<\/page>[\s\S]*)$/.exec(m.content) : null;
+    // A little over is the title.
+    return parts && parts[2].length > max + 1000 ? { ...m, content: parts[1] + trimText(parts[2], max).text + parts[3] } : m;
+  });
+}
