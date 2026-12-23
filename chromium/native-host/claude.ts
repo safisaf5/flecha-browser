@@ -6,6 +6,7 @@
 import Anthropic from '@anthropic-ai/sdk';
 import { jsonSchemaOutputFormat } from '@anthropic-ai/sdk/helpers/json-schema';
 import { deleteSecret, hasSecret, canKeepSecrets, readSecret, saveSecret } from './keychain';
+import { claudeCommand } from './claudeCode';
 import type { ClaudeAsk } from './protocol';
 
 const SECRET = 'Claude API key';
@@ -18,7 +19,8 @@ const HAS_FALLBACK = /^claude-(opus|sonnet)-5-6$/;
 const client = (apiKey: string, baseURL = API) => new Anthropic({ apiKey, authToken: null, baseURL, maxRetries: 2, timeout: 120_000 });
 
 export async function claudeStatus() {
-  return { available: canKeepSecrets, hasKey: await hasSecret(SECRET) };
+  const [hasKey, command] = await Promise.all([hasSecret(SECRET), claudeCommand()]);
+  return { available: canKeepSecrets, hasKey, code: !!command };
 }
 
 /** Saves the key once Anthropic has accepted it. Listing models is free. */

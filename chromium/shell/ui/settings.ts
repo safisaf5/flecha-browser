@@ -6,7 +6,7 @@ import { IS_MAC, IS_WINDOWS } from '../lib/shortcuts';
 import { spaceTint } from '../lib/spaceTint';
 import { askDialog } from '../settingsUi';
 import { claudeStatus, forgetClaudeKey, saveClaudeKey } from '../claudeHost';
-import { CLAUDE_MODELS, isClaude, whereItRuns } from '../lib/localAi';
+import { CLAUDE_MODELS, VIA_CODE, isClaude, isViaCode, whereItRuns } from '../lib/localAi';
 import { chooseModel, chosenModel, listModels, type Models } from '../models';
 
 /** Yes or no in Settings' own dialog: the destructive button first, Cancel the default. */
@@ -667,10 +667,11 @@ const saveKeyButton = document.getElementById('saveClaudeKey') as HTMLButtonElem
 const forgetKeyButton = document.getElementById('forgetClaudeKey') as HTMLButtonElement;
 
 async function renderAi() {
-  const [models, claude] = await Promise.all([listModels().catch((): Models => ({ local: [], claude: false })), claudeStatus()]);
+  const [models, claude] = await Promise.all([listModels().catch((): Models => ({ local: [], claude: false, code: false })), claudeStatus()]);
   aiModel.replaceChildren(
     new Option(models.local.length ? 'Automatic, on this computer' : 'Automatic (Ollama isn’t ready)', ''),
     ...models.local.map((m) => new Option(m.name, m.name)),
+    ...(claude.code ? CLAUDE_MODELS.map((m) => new Option(`${m.name} with Claude Code, ${m.about}`, VIA_CODE + m.id)) : []),
     ...(claude.hasKey ? CLAUDE_MODELS.map((m) => new Option(`${m.name}, ${m.about}`, m.id)) : []),
   );
   const chosen = chosenModel() ?? '';
@@ -709,7 +710,7 @@ document.getElementById('claudeKeyForm')!.addEventListener('submit', async (e) =
 forgetKeyButton.addEventListener('click', async () => {
   if (!(await confirmed('Remove the Claude API key?', 'It is deleted from your keychain. AI features go back to a model on this computer. The key itself stays valid until you delete it in the Claude Console.', 'Remove'))) return;
   await forgetClaudeKey().catch(() => undefined);
-  if (isClaude(chosenModel())) chooseModel('');
+  if (isClaude(chosenModel()) && !isViaCode(chosenModel())) chooseModel('');
   await renderAi();
 });
 void renderAi();

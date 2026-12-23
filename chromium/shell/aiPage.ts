@@ -4,7 +4,7 @@
  */
 import './noPageMenu';
 import {
-  AI_TASKS, CLAUDE_MODELS, fitHistory, languageName, maxText, plain, startMessages, trimText, whereItRuns,
+  AI_TASKS, CLAUDE_MODELS, VIA_CODE, claudeModel, fitHistory, languageName, maxText, plain, startMessages, trimText, whereItRuns,
   type AiMessage, type AiPage, type AiTask,
 } from './lib/localAi';
 import { NoModel, ask, chooseModel, chosenModel, listModels, modelFor, type Models } from './models';
@@ -39,9 +39,11 @@ async function loadModels() {
   models = await listModels();
   const local = Object.assign(document.createElement('optgroup'), { label: 'On this computer' });
   local.append(new Option('Automatic', ''), ...models.local.map((m) => new Option(`${m.name} · ${(m.size / 1e9).toFixed(1)} GB`, m.name)));
-  const claude = Object.assign(document.createElement('optgroup'), { label: 'Anthropic' });
+  const claude = Object.assign(document.createElement('optgroup'), { label: 'Claude, with an API key' });
   claude.append(...(models.claude ? CLAUDE_MODELS.map((m) => new Option(m.name, m.id)) : [new Option('Set up Claude…', SET_UP)]));
-  modelSelect.replaceChildren(...(models.local.length ? [local] : []), claude);
+  const code = Object.assign(document.createElement('optgroup'), { label: 'Claude Code' });
+  code.append(...CLAUDE_MODELS.map((m) => new Option(m.name, VIA_CODE + m.id)));
+  modelSelect.replaceChildren(...(models.local.length ? [local] : []), ...(models.code ? [code] : []), claude);
   const chosen = chosenModel() ?? '';
   if ([...modelSelect.options].some((o) => o.value === chosen)) modelSelect.value = chosen;
   showWhere();
@@ -106,7 +108,7 @@ async function run(task: AiTask, asked = '') {
     if (!followUp) await loadPage(maxText(model));
     if (mine.signal.aborted) return;
     messages = followUp ? [...messages, { role: 'user', content: asked }] : startMessages(task, page!, languageSelect.value, asked);
-    answer.textContent = `${CLAUDE_MODELS.find((m) => m.id === model)?.name ?? model} is starting…`;
+    answer.textContent = `${claudeModel(model)?.name ?? model} is starting…`;
     for await (const piece of ask(model, fitHistory(messages), { signal: mine.signal })) {
       const atEnd = answers.scrollHeight - answers.scrollTop - answers.clientHeight < 40;
       text += piece;

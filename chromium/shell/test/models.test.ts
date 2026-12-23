@@ -1,16 +1,18 @@
 /** Claude beside the local models: what is sent where, and how much of a page. Run with `npm test`. */
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { CLAUDE_MODELS, MAX_TEXT, fitPage, isClaude, maxText, startMessages, whereItRuns, type AiMessage } from '../lib/localAi.ts';
+import { CLAUDE_MODELS, MAX_TEXT, VIA_CODE, claudeModel, fitPage, isClaude, maxText, startMessages, whereItRuns, type AiMessage } from '../lib/localAi.ts';
 
 test('only Claude’s own ids are Claude, and the window says the text leaves the computer', () => {
   for (const { id } of CLAUDE_MODELS) {
     assert.ok(isClaude(id));
     assert.match(whereItRuns(id), /sent to Anthropic/);
     assert.ok(maxText(id) > MAX_TEXT);
+    assert.equal(claudeModel(VIA_CODE + id)?.id, id);
+    assert.match(whereItRuns(VIA_CODE + id), /sent to Anthropic, through Claude Code/);
   }
   // A local model may be called anything.
-  for (const name of [undefined, '', 'llama3.1:8b', 'claude-like:7b']) {
+  for (const name of [undefined, '', 'llama3.1:8b', 'claude-like:7b', 'claude-code/other']) {
     assert.ok(!isClaude(name));
     assert.match(whereItRuns(name), /on this computer/);
     assert.equal(maxText(name), MAX_TEXT);

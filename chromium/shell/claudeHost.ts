@@ -33,9 +33,9 @@ function call<K extends ClaudeMethod>(method: K, ...params: Parameters<HostMetho
 }
 
 /** Not in incognito: what's read there shouldn't leave the computer. */
-export async function claudeStatus(): Promise<{ available: boolean; hasKey: boolean }> {
-  if (chrome.extension.inIncognitoContext) return { available: false, hasKey: false };
-  return call('claudeStatus').catch(() => ({ available: false, hasKey: false }));
+export async function claudeStatus(): Promise<ReturnType<HostMethods['claudeStatus']>> {
+  if (chrome.extension.inIncognitoContext) return { available: false, hasKey: false, code: false };
+  return call('claudeStatus').catch(() => ({ available: false, hasKey: false, code: false }));
 }
 export const saveClaudeKey = (key: string) => call('saveClaudeKey', key);
 export const forgetClaudeKey = () => call('forgetClaudeKey');

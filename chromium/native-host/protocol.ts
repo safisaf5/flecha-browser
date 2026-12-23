@@ -17,8 +17,8 @@ export interface HostMethods {
   readFlechaState(): string | undefined;
   /** Opens a web page in Safari: for sites Flecha can't play (Widevine DRM). macOS only. */
   openInSafari(url: string): void;
-  /** Whether Claude can be used here and has its API key. The key itself never comes back. */
-  claudeStatus(): { available: boolean; hasKey: boolean };
+  /** Whether Claude can be used here, has its API key, and whether Claude Code is installed. The key itself never comes back. */
+  claudeStatus(): { available: boolean; hasKey: boolean; code: boolean };
   /** Checks the key with Anthropic, then keeps it in the keychain. */
   saveClaudeKey(key: string): void;
   forgetClaudeKey(): void;
@@ -29,6 +29,8 @@ export interface ClaudeAsk {
   model: string;
   messages: { role: 'system' | 'user' | 'assistant'; content: string }[];
   schema?: object;
+  /** Through the Claude Code installed here (claudeCode.ts) rather than with an API key. */
+  viaCode?: boolean;
 }
 
 export type ToShell =

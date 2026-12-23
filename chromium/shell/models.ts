@@ -3,7 +3,7 @@
  * that uses it needs `connect-src http://127.0.0.1:11434` in its Content-Security-Policy.
  */
 import { askClaude, claudeStatus } from './claudeHost';
-import { CONTEXT, MAX_TEXT, OLLAMA, canChat, fitPage, isClaude, pickModel, readAnswer, type AiMessage, type AiModel, type AiTask } from './lib/localAi';
+import { CONTEXT, MAX_TEXT, OLLAMA, canChat, fitPage, claudeModel, isClaude, isViaCode, pickModel, readAnswer, type AiMessage, type AiModel, type AiTask } from './lib/localAi';
 
 /** There is no model to ask, with what to do about it. */
 export class NoModel extends Error {}
@@ -14,7 +14,10 @@ export const chooseModel = (model: string) => localStorage.setItem('ai:model', m
 
 export interface Models {
   local: AiModel[];
+  /** With an API key. */
   claude: boolean;
+  /** Through Claude Code. */
+  code: boolean;
 }
 
 /**
@@ -48,7 +51,7 @@ async function localModels(): Promise<{ models: AiModel[]; running: boolean }> {
 /** What can be used now. Throws NoModel when there's nothing. */
 export async function listModels(): Promise<Models> {
   const [local, claude] = await Promise.all([localModels(), claudeStatus()]);
-  if (local.models.length || claude.hasKey) return { local: local.models, claude: claude.hasKey };
+  if (local.models.length || claude.hasKey || claude.code) return { local: local.models, claude: claude.hasKey, code: claude.code };
   throw new NoModel(
     (local.running ? 'Ollama has no model that can write yet. In Terminal, run: ollama pull llama3.1' : 'Ollama isn’t running. Open it (or install it from ollama.com), then try again.') +
       (claude.available ? ' Or add a Claude API key in Settings › AI.' : ''),
@@ -57,7 +60,7 @@ export async function listModels(): Promise<Models> {
 
 /** The model for a task: the chosen one if it can be used, else a local one. Claude is never picked unasked, since that sends text out. */
 export function modelFor(models: Models, task: AiTask, chosen = chosenModel()): string {
-  if (isClaude(chosen) && models.claude) return chosen;
+  if (isClaude(chosen) && (isViaCode(chosen) ? models.code : models.claude)) return chosen;
   const local = pickModel(models.local, task, chosen);
   if (!local) throw new NoModel('No model on this computer can do this. Choose Claude below, or open Ollama.');
   return local;
@@ -74,7 +77,7 @@ export interface AskOptions {
 
 /** Puts a conversation to a model and gives its answer as it comes. */
 export async function* ask(model: string, messages: AiMessage[], { signal, schema, temperature = 0.2, maxTokens }: AskOptions): AsyncGenerator<string> {
-  if (isClaude(model)) return yield* askClaude({ model, messages, schema }, signal);
+  if (isClaude(model)) return yield* askClaude({ model: claudeModel(model)!.id, messages, schema, viaCode: isViaCode(model) }, signal);
   await allowOllama();
   const post = (extra: object) =>
     fetch(`${OLLAMA}/api/chat`, {

@@ -144,14 +144,21 @@ export const CLAUDE_MODELS: ClaudeModel[] = [
   { id: 'claude-opus-5-6', name: 'Claude Opus 5.6', about: 'the most thorough' },
 ];
 
-export const isClaude = (model: string | undefined): model is string => CLAUDE_MODELS.some((m) => m.id === model);
+/** In front of a model's id: Claude through the Claude Code installed here, on its user's own plan. */
+export const VIA_CODE = 'claude-code/';
+export const isViaCode = (model: string | undefined): model is string => !!model?.startsWith(VIA_CODE);
+export const claudeModel = (model: string | undefined) => CLAUDE_MODELS.find((m) => m.id === (isViaCode(model) ? model.slice(VIA_CODE.length) : model));
+
+export const isClaude = (model: string | undefined): model is string => !!claudeModel(model);
 
 /** Claude reads far more at once than a model on a laptop; beyond this, a page costs more than it's likely worth. */
 export const maxText = (model: string | undefined) => (isClaude(model) ? 60_000 : MAX_TEXT);
 
 /** Where the text goes, said wherever a model can be chosen. */
 export const whereItRuns = (model: string | undefined) =>
-  isClaude(model) ? 'The text is sent to Anthropic, and billed to your API key.' : 'Runs on this computer. The page isn’t sent anywhere.';
+  isClaude(model)
+    ? `The text is sent to Anthropic, ${isViaCode(model) ? 'through Claude Code, and counts toward your plan' : 'and billed to your API key'}.`
+    : 'Runs on this computer. The page isn’t sent anywhere.';
 
 /** Cuts the page in a conversation to what a model can take: one started with Claude may go on with a smaller one. */
 export function fitPage(messages: AiMessage[], max: number): AiMessage[] {

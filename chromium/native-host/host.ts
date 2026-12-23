@@ -18,6 +18,7 @@ import type { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
 import { appSupport, detectBrowsers, readBookmarksHtml, readBrowser } from './browserImport';
 import { AGENT_TOOLS, McpBridge, fail, type AgentResult } from './agentServer';
 import { askClaude, claudeStatus, explain, forgetClaudeKey, saveClaudeKey } from './claude';
+import { askClaudeCode } from './claudeCode';
 import type { ClaudeAsk, HostMethods, ToHost, ToShell } from './protocol';
 
 const SHELL_ORIGIN = 'chrome-extension://abdiaepfgbbhdjaecjipmaailijaaide/';
@@ -130,7 +131,8 @@ async function answer(id: number, ask: ClaudeAsk) {
   const control = new AbortController();
   asking.set(id, control);
   try {
-    for await (const text of askClaude(ask, control.signal)) send({ type: 'claudeText', id, text });
+    const pieces = ask.viaCode ? askClaudeCode(ask, control.signal) : askClaude(ask, control.signal);
+    for await (const text of pieces) send({ type: 'claudeText', id, text });
     send({ type: 'claudeDone', id });
   } catch (err) {
     send({ type: 'claudeDone', id, error: control.signal.aborted ? 'Stopped' : explain(err) });
