@@ -57,7 +57,8 @@ export async function* askClaudeCode(ask: ClaudeAsk, signal: AbortSignal, comman
       ...(ask.schema ? ['--json-schema', JSON.stringify(ask.schema)] : []),
     ],
     // Its own folder in the PATH: installed with npm, it's a script that needs the node beside it.
-    { cwd: folder, env: { ...process.env, PATH: [path.dirname(claude), process.env.PATH].filter(Boolean).join(path.delimiter) }, stdio: ['pipe', 'pipe', 'ignore'], signal, killSignal: 'SIGTERM' },
+    // USER is how it finds its sign-in in the keychain; without it, it says it's signed out.
+    { cwd: folder, env: { ...process.env, USER: process.env.USER || os.userInfo().username, PATH: [path.dirname(claude), process.env.PATH].filter(Boolean).join(path.delimiter) }, stdio: ['pipe', 'pipe', 'ignore'], signal, killSignal: 'SIGTERM' },
   );
   const failed = new Promise<never>((_, reject) => child.on('error', reject));
   failed.catch(() => undefined);
